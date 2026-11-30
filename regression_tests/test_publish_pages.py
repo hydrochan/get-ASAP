@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import threading
+import urllib.robotparser
 from types import SimpleNamespace
 
 import pytest
@@ -139,7 +140,19 @@ def test_staging_headers_and_robots(env):
     assert "  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()\n" in headers
     assert "/versions.json\n  Cache-Control: no-store\n" in headers
     assert "/index.html\n  Cache-Control: no-cache\n" in headers
-    assert (env.out / "robots.txt").read_bytes() == b"User-agent: *\nDisallow: /\n"
+    robots = (env.out / "robots.txt").read_bytes()
+    assert robots == (  # 링크 미리보기 봇 셋만 열고(봇마다 한 그룹), 나머지는 전부 막는다
+        b"User-agent: LinkedInBot\nAllow: /\n\n"
+        b"User-agent: Twitterbot\nAllow: /\n\n"
+        b"User-agent: facebookexternalhit\nAllow: /\n\n"
+        b"User-agent: *\nDisallow: /\n")
+    rp = urllib.robotparser.RobotFileParser()
+    rp.parse(robots.decode("utf-8").splitlines())
+    for bot in ("LinkedInBot", "Twitterbot", "facebookexternalhit"):
+        for path in ("/", "/static/og-image.png"):
+            assert rp.can_fetch(bot, f"https://get-asap.hydrochan.com{path}"), (bot, path)
+    for bot in ("Googlebot", "SomeRandomAgent"):
+        assert not rp.can_fetch(bot, "https://get-asap.hydrochan.com/")
 
 
 def test_staging_redirects_follow_api_base(env):
@@ -247,6 +260,45 @@ def test_front_ref_outside_dashboard_is_refused(env):
     (env.dash / "index.html").write_text('<script src="/../secret.js"></script>', encoding="utf-8")
     (env.dash.parent / "secret.js").write_text("x", encoding="utf-8")
     assert stage(env)[1] is None
+
+
+OG_HTML = INDEX_HTML.replace("</head>",
+    '<meta property="og:image" content="https://example.test/static/og.png">'
+    '<meta property="og:image:width" content="1200">'
+    '<meta name="twitter:image" content="https://example.test/static/tw.png"></head>')
+
+
+def write_og(env, og=b"og-bytes", tw=b"tw-bytes"):
+    (env.dash / "index.html").write_text(OG_HTML, encoding="utf-8")
+    if og is not None:
+        (env.dash / "static" / "og.png").write_bytes(og)
+    if tw is not None:
+        (env.dash / "static" / "tw.png").write_bytes(tw)
+
+
+def test_front_stages_og_and_twitter_image_from_absolute_url(env):
+    """og:image·twitter:image 의 절대 주소는 경로 부분만 떼어 같은 경로로 올린다. og:image:width 는 파일로 보지 않는다."""
+    write_og(env)
+    _, front = stage(env)
+    assert front
+    assert (env.out / "static" / "og.png").read_bytes() == b"og-bytes"
+    assert (env.out / "static" / "tw.png").read_bytes() == b"tw-bytes"
+    assert not (env.out / "1200").exists()
+    assert sorted(os.listdir(env.out / "static")) == ["og.png", "tailwind.css", "tw.png"]
+
+
+@pytest.mark.parametrize("missing", ["og", "tw"])
+def test_front_not_staged_when_og_image_file_missing(env, missing):
+    write_og(env, og=None if missing == "og" else b"x", tw=None if missing == "tw" else b"y")
+    assert stage(env)[1] is None
+
+
+def test_front_hash_changes_with_og_image_bytes(env):
+    write_og(env)
+    h1 = stage(env)[1]
+    assert stage(env)[1] == h1
+    write_og(env, og=b"og-bytes-2")
+    assert stage(env)[1] != h1
 
 
 # ---------- 배포 / 상태 ----------

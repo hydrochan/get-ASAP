@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!--
+  get-ASAP 링크 미리보기 이미지(og:image) 원본. 1200x630 으로 렌더해 dashboard/static/og-image.png 로 저장한다.
+  다시 만들기(PowerShell, 저장소 루트에서):
+    & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --hide-scrollbars `
+      --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=5000 `
+      --screenshot="$PWD\dashboard\static\og-image.png" "file:///$PWD/docs/og-image.html"
+  색·글꼴은 dashboard/index.html 의 디자인 토큰(dash-*)과 같다. 막대는 장식이며 실제 데이터가 아니다.
+  저널·출판사 수(87·7)는 crossref_journals.json 의 mode=ingest, alias 아닌 항목 기준(2026-11-30). 바뀌면 index.html 의 og:description 과 같이 고친다.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --dash-canvas: #F4F5F7; --dash-surface: #FFFFFF; --dash-hairline: #E2E5EA; --dash-hairline-soft: #EEF0F3;
+    --dash-ink: #111827; --dash-ink-2: #374151; --dash-muted: #586273;
+    --dash-navy: #163B73; --dash-navy-tint: #E8EEF8; --dash-bar-soft: #C3D0E6; --dash-axis: #C9CED6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    background: var(--dash-canvas);
+    font-family: 'Manrope', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    padding: 48px;
+  }
+  .card {
+    width: 100%; height: 100%;
+    background: var(--dash-surface);
+    border: 2px solid var(--dash-hairline);
+    border-radius: 28px;
+    padding: 60px 64px 52px;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: 1fr auto;
+    column-gap: 48px;
+  }
+  .left { display: flex; flex-direction: column; }
+  .wordmark { font-size: 84px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--dash-ink); }
+  .tagline { margin-top: 18px; font-size: 34px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; color: var(--dash-navy); }
+  .kpis { margin-top: auto; display: flex; gap: 0; border: 2px solid var(--dash-hairline); border-radius: 20px; width: fit-content; }
+  .kpi { padding: 18px 30px 16px; }
+  .kpi + .kpi { border-left: 2px solid var(--dash-hairline); }
+  .kpi-label { font-size: 20px; font-weight: 600; color: var(--dash-muted); }
+  .kpi-value { margin-top: 2px; font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--dash-ink); }
+  .chart { align-self: end; height: 300px; position: relative; border-bottom: 2px solid var(--dash-axis); }
+  .bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 8px; }
+  .bars span { flex: 1; background: var(--dash-bar-soft); border-radius: 6px 6px 0 0; }
+  .chart svg { position: absolute; inset: 0; overflow: visible; }
+  .foot { grid-column: 1 / -1; margin-top: 36px; padding-top: 22px; border-top: 2px solid var(--dash-hairline-soft);
+          display: flex; justify-content: space-between; font-size: 22px; font-weight: 600; color: var(--dash-muted); }
+  .foot b { font-weight: 700; color: var(--dash-ink-2); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="left">
+      <p class="wordmark">get-ASAP</p>
+      <p class="tagline">Literature radar for new papers</p>
+      <div class="kpis">
+        <div class="kpi"><p class="kpi-label">Journals</p><p class="kpi-value">87</p></div>
+        <div class="kpi"><p class="kpi-label">Publishers</p><p class="kpi-value">7</p></div>
+        <div class="kpi"><p class="kpi-label">Source</p><p class="kpi-value">Crossref</p></div>
+      </div>
+    </div>
+    <div class="chart" aria-hidden="true">
+      <div class="bars">
+        <span style="height:38%"></span><span style="height:52%"></span><span style="height:44%"></span><span style="height:61%"></span>
+        <span style="height:49%"></span><span style="height:70%"></span><span style="height:58%"></span><span style="height:76%"></span>
+        <span style="height:63%"></span><span style="height:84%"></span><span style="height:72%"></span><span style="height:92%"></span>
+      </div>
+      <svg viewBox="0 0 380 300" preserveAspectRatio="none">
+        <polyline fill="none" stroke="#163B73" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"
+          points="14,190 46,170 78,165 110,150 142,145 174,125 206,118 238,100 270,92 302,72 334,64 366,44"/>
+      </svg>
+    </div>
+    <div class="foot"><span>Keyword trends, journal breakdowns and a searchable archive</span><b>get-asap.hydrochan.com</b></div>
+  </div>
+</body>
+</html>

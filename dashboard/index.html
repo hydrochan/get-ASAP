@@ -11,6 +11,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>get-ASAP Analytics</title>
+  <!-- 링크 미리보기(LinkedIn·X·Slack 등). og:image 경로는 publish_pages.py 가 읽어 Pages 사본에 같이 올린다 - 파일은 dashboard/static/og-image.png (원본 docs/og-image.html). -->
+  <meta name="description" content="Literature radar tracking new papers from 87 journals across 7 publishers via Crossref, with keyword trends, journal breakdowns and a searchable archive.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="get-ASAP">
+  <meta property="og:title" content="get-ASAP: literature radar">
+  <meta property="og:description" content="Literature radar tracking new papers from 87 journals across 7 publishers via Crossref, with keyword trends, journal breakdowns and a searchable archive.">
+  <meta property="og:url" content="https://get-asap.hydrochan.com/">
+  <meta property="og:image" content="https://get-asap.hydrochan.com/static/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="get-ASAP literature radar: 87 journals, 7 publishers">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
     // 정적 공개 화면 모드(= Pages 모드): publish_pages.py 가 Pages 에 올리는 사본에만 아래 두 줄을 true / API 출처로 바꿔 넣는다(호스트 이름으로 판별하지 않는다).
     // 이 파일 그대로(원본 서버·로컬 개발)는 false / '' 라 예전처럼 상대경로를 쓰므로 어느 호스트로 열어도 동작한다. 두 줄은 문자 그대로 한 번씩만 있어야 한다.

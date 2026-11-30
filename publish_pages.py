@@ -84,7 +84,10 @@ def headers_txt(api_base: str) -> str:
     )
 
 
-ROBOTS_TXT = "User-agent: *\nDisallow: /\n"
+# 검색 크롤러는 막되 링크 미리보기 봇은 연다: LinkedInBot 은 robots.txt 를 지켜서 "Disallow: /" 면 og 태그를 못 읽고 미리보기를 만들지 못한다
+# (2026-11-30 링크드인 추천 항목 저장 실패). 봇마다 그룹을 따로 둔다(여러 User-agent 줄을 한 그룹으로 묶는 것을 못 읽는 파서 대비).
+_PREVIEW_BOTS = ("LinkedInBot", "Twitterbot", "facebookexternalhit")
+ROBOTS_TXT = "".join(f"User-agent: {bot}\nAllow: /\n\n" for bot in _PREVIEW_BOTS) + "User-agent: *\nDisallow: /\n"
 
 
 class DeployError(Exception):
@@ -132,6 +135,11 @@ def build_staging(cache_dir: str, out_dir: str, api_base: str = DEFAULT_API_BASE
 
 # index.html 이 가리키는 로컬 정적 파일(src/href 가 "/" 로 시작하고 "//" 아님). 쿼리(?v=)·해시는 파일 경로에서 뗀다.
 _LOCAL_REF_RE = re.compile(r"""(?:src|href)\s*=\s*["'](/(?!/)[^"'#?]*)""", re.IGNORECASE)
+# 링크 미리보기 이미지(og:image·twitter:image)는 크롤러 규칙상 절대 주소라 위 정규식에 걸리지 않는다 -> 주소의 경로 부분을 같은 방식으로 올린다.
+# 속성 순서는 property/name 다음 content 만 본다. "og:image:width" 같은 하위 속성은 이름 뒤 따옴표 조건으로 거른다.
+_META_IMAGE_RE = re.compile(
+    r"""<meta\s[^>]*?(?:property|name)\s*=\s*["'](?:og:image|twitter:image)["'][^>]*?\scontent\s*=\s*["']https?://[^/"']+(/[^"'#?]*)""",
+    re.IGNORECASE)
 
 
 # 정적 공개 화면 표시: 원본 index.html 은 아래 두 줄이 문자 그대로 한 번씩 있고(false / ''), staging 사본에서만 true / API 출처로 바뀐다.
@@ -157,7 +165,7 @@ def stage_front(out_dir: str, months: dict[str, str], dashboard_dir: str | None 
         logger.warning("index.html 에 정적 화면 표시 줄이 정확히 한 번씩 없어 공개 화면은 올리지 않음: %s / %s", _STATIC_FRONT_OFF, _API_BASE_EMPTY)
         return None
     index = text.replace(_STATIC_FRONT_OFF, "var ASAP_STATIC_FRONT = true;").replace(_API_BASE_EMPTY, f"var ASAP_API_BASE = '{api_base}';").encode("utf-8")
-    refs = sorted(set(_LOCAL_REF_RE.findall(text)) - {"/"})
+    refs = sorted((set(_LOCAL_REF_RE.findall(text)) | set(_META_IMAGE_RE.findall(text))) - {"/"})
     files: dict[str, bytes] = {"index.html": index}
     for ref in refs:
         src = os.path.normpath(os.path.join(root, ref.lstrip("/")))
